@@ -8,6 +8,9 @@ import {
   supabaseConfig,
 } from "@/lib/supabase/server";
 
+// Shared across requests: uses the cookie-free public client so every visitor gets the
+// same cached copy. Refreshes hourly, and the publish route expires the
+// "portfolio-content" tag so a new publish shows up immediately.
 const readPublished = unstable_cache(
   async (): Promise<PortfolioContent> => {
     const { data, error } = await publicClient()
@@ -16,9 +19,11 @@ const readPublished = unstable_cache(
       .eq("id", 1)
       .maybeSingle();
     if (error) throw new Error("Published content is unavailable.");
+    // No row until the first publish, so fall back to the bundled seed.
     if (!data) return seedContent;
     return validateContent(data.content);
   },
+  // Bump the version suffix if the cached shape changes, so old entries are not reused.
   ["portfolio-published-v1"],
   { revalidate: 3600, tags: ["portfolio-content"] },
 );
@@ -50,5 +55,6 @@ export async function getDraft(): Promise<{
     );
   return data
     ? { content: data.content as PortfolioContent, revision: data.revision }
+    // Revision 0 marks an unsaved seed: saving accepts it, but publishing requires >= 1.
     : { content: seedContent, revision: 0 };
 }
