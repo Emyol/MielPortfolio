@@ -8,6 +8,8 @@ export async function POST(request: Request) {
     const client = await requireOwner();
     const form = await request.formData();
     const file = form.get("file");
+    // The 4 MB cap and the type allowlist below are the upload limits listed in
+    // security.md. SVG is left off the allowlist on purpose: it can carry script.
     if (
       !(file instanceof File) ||
       file.size === 0 ||
@@ -23,6 +25,9 @@ export async function POST(request: Request) {
     const ext = extensions[file.type];
     if (!ext)
       throw new AdminError("Supported files: JPEG, PNG, WebP, and PDF.");
+    // file.type is only what the browser claims, so the first bytes must also
+    // match the format's signature (JPEG FF D8 FF, the PNG header, RIFF....WEBP,
+    // %PDF-) before anything is stored.
     const bytes = new Uint8Array(await file.arrayBuffer());
     const valid =
       ext === "jpg"
@@ -34,6 +39,9 @@ export async function POST(request: Request) {
               new TextDecoder().decode(bytes.slice(8, 12)) === "WEBP"
             : new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-";
     if (!valid) throw new AdminError("File contents do not match its type.");
+    // The server picks the name, never the uploader: /api/media only serves names
+    // of this UUID-plus-extension shape, and upsert: false means an upload can
+    // never replace an existing object.
     const path = `${randomUUID()}.${ext}`;
     const { error } = await client.storage
       .from("portfolio-assets")
@@ -43,6 +51,8 @@ export async function POST(request: Request) {
         "Upload failed. Check Storage setup and available space.",
         503,
       );
+    // The bucket is private, so the app links through /api/media, which decides
+    // whether the file is published (anonymous) or still a draft (owner only).
     return json({ url: `/api/media/${path}` });
   } catch (e) {
     return failure(e);
