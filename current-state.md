@@ -90,6 +90,9 @@ One-page portfolio ("Surface") for Amiel Acuña, built as a Craft Showcase: a vi
 
 ## Session log
 
+### 2026-12-05: Claude Code (Opus 5.5), About + Toolkit mockup
+- The owner said the tech stack and About felt lackluster and text heavy. Plan given in chat (stack as proof, About rebuilt around facts and visuals, a word budget per section). Mockup published privately at https://claude.ai/artifact/KYes5DtGJa4XxeRyx31YEj: an About artboard (portrait card with motto and four Now facts, six discipline tiles each linked to a project, an "Off the keyboard" row with a toggle) and an interactive Toolkit grid (tools grouped, pips for how many builds use each, click a tool or a project to cross-highlight). Not rendered or checked. No app code changed. Findings: JavaScript is not in the stored stack though three projects use it; Kotlin and C / C++ appear in no project; Supabase is used only by this site. Waiting on the owner's verdict.
+
 ### 2026-11-26: Claude Code (Opus 5.5), share thumbnail
 - The owner asked for the link preview to show the hero instead of the portrait. `public/og-hero.jpg` is a 1200x630 capture of the hero (laid out at 1600x840, scaled 0.75, about 5 s after load so the headline and the water lettering are in) from a local production build; `seo.image` in `lib/content/seed.json` points at it, and `app/page.jsx` declares 1200x630 for it. The portrait still serves About and the JSON-LD `image`. If Supabase content is ever published, its `seo.image` must be set the same way. Re-capture the image if the hero changes. Link previews cache, so already-shared links may show the old portrait until the platform refreshes it.
 
