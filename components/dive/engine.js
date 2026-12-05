@@ -4,6 +4,7 @@
 /* eslint-disable */
 import { createOcean, grid } from './ocean-core';
 import { makeMask, drawCoin } from './medal-coin';
+import { createBubbles } from './bubbles';
 
 export function startDive(host, data) {
   'use strict';
@@ -295,6 +296,21 @@ export function startDive(host, data) {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (stopped || !coinsDrawn) return; coinMasks(); drawCoins(); });
     on(motionQuery, 'change', () => { reduced = motionQuery.matches; if (coinsDrawn) coinsMotion(); });
     addEventListener('resize', () => { if (coinsDrawn && !coinRaf) drawCoins(); });
+  }
+
+  /* ================= About: the tools rise through the water as bubbles ================= */
+  // The list of tools is server-rendered (and is what screen readers and no-JS visitors get); the canvas takes over
+  // its place on screen once the engine runs, and reads each logo from the list's inline SVG.
+  const bubWrap = $('.bubbles'), bubCv = bubWrap && $('canvas.bub-cv', bubWrap);
+  if (bubCv) {
+    const tools = $$('.bub-list li', bubWrap).map((li) => ({ name: li.textContent.trim(), d: ($('path', li) || { getAttribute: () => '' }).getAttribute('d') || '' })).filter((t) => t.d);
+    if (tools.length) {
+      bubWrap.classList.add('on');
+      const bub = createBubbles(bubCv, tools, { on, ripple: (x, y) => ocean.ripple(x, y), reduced: () => reduced });
+      timers.add(() => bub.stop());
+      addEventListener('resize', () => bub.resize());
+      on(motionQuery, 'change', () => { reduced = motionQuery.matches; bub.motion(); });
+    }
   }
 
   /* ================= About: hovering a discipline sends a ripple through the water ================= */

@@ -18,6 +18,9 @@ test('every section reads without JavaScript', async ({ browser }) => {
   await expect(page.locator('#awards li.medal').first()).toContainText('Hack with the Flow: n8n Buildathon Finals');
   await expect(page.locator('.cert')).toHaveCount(6);
   await expect(page.locator('#idx li')).toHaveCount(4);
+  await expect(page.locator('.bub-list li')).toHaveCount(15);
+  await expect(page.locator('.bub-list li svg path')).toHaveCount(15);
+  await expect(page.locator('#idx .stack')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Have a system' })).toBeAttached();
   await context.close();
 });
@@ -131,3 +134,40 @@ for (const width of [1360, 900]) {
     expect(stray).toBe(0);
   });
 }
+
+// The canvas's pixels, to tell whether it is drawn and whether it moves.
+const bubSnap = (page: Page) => page.locator('canvas.bub-cv').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+const bubBlank = (page: Page) => page.locator('canvas.bub-cv').evaluate((c: HTMLCanvasElement) => { const b = document.createElement('canvas'); b.width = c.width; b.height = c.height; return b.toDataURL(); });
+
+test('the tools rise as bubbles in About, and the list stays for screen readers', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await ready(page);
+  await page.evaluate(() => document.querySelector('.bubbles')!.scrollIntoView({ block: 'center' }));
+  await expect(page.locator('.bubbles.on canvas.bub-cv')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Tools I reach for' }).getByRole('listitem')).toHaveCount(15);
+  // The page scrolls smoothly, so wait until the band has arrived and settled.
+  await expect(page.locator('canvas.bub-cv')).toBeInViewport({ ratio: 0.9 });
+  await page.waitForTimeout(1200);
+  const a = await bubSnap(page);
+  expect(a).not.toEqual(await bubBlank(page));
+  await page.waitForTimeout(400);
+  expect(await bubSnap(page)).not.toEqual(a);
+  expect(errors).toEqual([]);
+});
+
+test('reduced motion keeps the bubbles still and drawn', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  await ready(page);
+  await page.evaluate(() => document.querySelector('.bubbles')!.scrollIntoView({ block: 'center' }));
+  await expect(page.locator('canvas.bub-cv')).toBeInViewport({ ratio: 0.9 });
+  await page.waitForTimeout(300);
+  const a = await bubSnap(page);
+  expect(a).not.toEqual(await bubBlank(page));
+  await page.waitForTimeout(400);
+  expect(await bubSnap(page)).toEqual(a);
+  await context.close();
+});
