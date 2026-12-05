@@ -304,12 +304,22 @@ export function startDive(host, data) {
   const bubWrap = $('.bubbles'), bubCv = bubWrap && $('canvas.bub-cv', bubWrap);
   if (bubCv) {
     const tools = $$('.bub-list li', bubWrap).map((li) => ({ name: li.textContent.trim(), d: ($('path', li) || { getAttribute: () => '' }).getAttribute('d') || '' })).filter((t) => t.d);
-    if (tools.length) {
+    // Set up only when the band comes within a screen of view, so none of it runs while the page loads.
+    let bub = null;
+    const startBubbles = () => {
+      if (bub || stopped) return;
       bubWrap.classList.add('on');
-      const bub = createBubbles(bubCv, tools, { on, ripple: (x, y) => ocean.ripple(x, y), reduced: () => reduced });
+      bub = createBubbles(bubCv, tools, { on, ripple: (x, y) => ocean.ripple(x, y), reduced: () => reduced });
       timers.add(() => bub.stop());
-      addEventListener('resize', () => bub.resize());
-      on(motionQuery, 'change', () => { reduced = motionQuery.matches; bub.motion(); });
+    };
+    if (tools.length) {
+      addEventListener('resize', () => { if (bub) bub.resize(); });
+      on(motionQuery, 'change', () => { reduced = motionQuery.matches; if (bub) bub.motion(); });
+      if ('IntersectionObserver' in window) {
+        const bubIo = new IntersectionObserver((ents) => { if (ents.some((en) => en.isIntersecting)) { bubIo.disconnect(); startBubbles(); } }, { rootMargin: '100% 0px' });
+        bubIo.observe(bubWrap);
+        timers.add(() => bubIo.disconnect());
+      } else idle(startBubbles);
     }
   }
 
