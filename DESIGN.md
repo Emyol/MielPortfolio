@@ -112,7 +112,7 @@ Approved by the owner on 2026-11-18 from the published prototype; see `docs/adr/
 
 ## Overview
 
-The page is one dive from the surface to the floor. A single fixed canvas of characters (`.:-=+*#%@`) sits behind everything and drifts with scroll; specks rise past the reader; a whale shark, drawn from the same characters, swims the whole page and darts from a click. A thin ink frame and a depth gauge on the right edge (40 m) hold the page. Each section is a scene rather than a box: the headline is written in the water and breaks into bubbles, the work stage is pinned while projects change, the timeline draws itself, certificates slide past sideways.
+The page is one dive from the surface to the floor. A single fixed canvas of characters (`.:-=+*#%@`) sits behind everything and drifts with scroll; specks rise past the reader; a whale shark, drawn from the same characters, swims the whole page and darts from a click. A thin ink frame and a depth gauge on the right edge (40 m) hold the page. Each section is a scene rather than a box: the headline is written in the water and breaks into bubbles, the work stage is pinned while projects change, the timeline draws itself, certificates slide past sideways. At the end of About the tools rise through the water as bubbles drawn in the same characters (a rim lit from the top left, a glint, the logo read into the ramp), like the medals: hover names one, a tap pops it (it bursts, its name floats up and fades, the water ripples) and a fresh bubble rises from the bottom.
 
 ## Colors
 
@@ -120,7 +120,7 @@ Near-black ground, off-white ink, one grey for secondary text. The water is ink 
 
 ## Typography
 
-Fraunces 800 at poster scale for section titles and fitted lines; Geist for reading; Geist Mono for every small label, date and stack line. Titles rise word by word; fitted lines fill their width exactly.
+Fraunces 800 at poster scale for section titles and fitted lines; Geist for reading; Geist Mono for every small label and date. Titles rise word by word; fitted lines fill their width exactly.
 
 ## Liquid glass
 
@@ -137,6 +137,7 @@ Strong ease-out for entrances; press feedback `scale(0.97)`; hover effects only 
 ## Do's and Don'ts
 
 - Do attach each skill to the project that proves it (About index); don't list chips without evidence.
+- Do show tools as logos only (About bubbles); a project's tools belong on its case page, not in lines of text on the home page.
 - Do keep one sentence per project on the home page; detail belongs on the case page.
 - Don't cut rectangles out of the water; put text on glass.
 - Don't animate keyboard-driven actions; arrow keys step case pages instantly apart from a short cross-fade.

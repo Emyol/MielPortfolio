@@ -149,6 +149,14 @@
         "icon": "Braces"
       },
       {
+        "id": "entry-23",
+        "archived": false,
+        "alt": "JavaScript",
+        "category": "Languages",
+        "src": "/logos/javascript.svg",
+        "icon": "Braces"
+      },
+      {
         "id": "entry-3",
         "archived": false,
         "alt": "Dart",
@@ -209,7 +217,7 @@
         "archived": false,
         "alt": "React",
         "category": "Runtime",
-        "src": "",
+        "src": "/logos/react.svg",
         "icon": "Code2"
       },
       {
@@ -217,7 +225,7 @@
         "archived": false,
         "alt": "Supabase",
         "category": "Runtime",
-        "src": "",
+        "src": "/logos/supabase.svg",
         "icon": "Database"
       },
       {
@@ -225,7 +233,7 @@
         "archived": false,
         "alt": "n8n",
         "category": "Runtime",
-        "src": "",
+        "src": "/logos/n8n.svg",
         "icon": "Workflow"
       },
       {
