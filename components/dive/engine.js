@@ -4,6 +4,7 @@
 /* eslint-disable */
 import { createOcean, grid } from './ocean-core';
 import { makeMask, drawCoin } from './medal-coin';
+import { createBubbles } from './bubbles';
 
 export function startDive(host, data) {
   'use strict';
@@ -295,6 +296,31 @@ export function startDive(host, data) {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (stopped || !coinsDrawn) return; coinMasks(); drawCoins(); });
     on(motionQuery, 'change', () => { reduced = motionQuery.matches; if (coinsDrawn) coinsMotion(); });
     addEventListener('resize', () => { if (coinsDrawn && !coinRaf) drawCoins(); });
+  }
+
+  /* ================= About: the tools rise through the water as bubbles ================= */
+  // The list of tools is server-rendered (and is what screen readers and no-JS visitors get); the canvas takes over
+  // its place on screen once the engine runs, and reads each logo from the list's inline SVG.
+  const bubWrap = $('.bubbles'), bubCv = bubWrap && $('canvas.bub-cv', bubWrap);
+  if (bubCv) {
+    const tools = $$('.bub-list li', bubWrap).map((li) => ({ name: li.textContent.trim(), d: ($('path', li) || { getAttribute: () => '' }).getAttribute('d') || '' })).filter((t) => t.d);
+    // Set up only when the band comes within a screen of view, so none of it runs while the page loads.
+    let bub = null;
+    const startBubbles = () => {
+      if (bub || stopped) return;
+      bubWrap.classList.add('on');
+      bub = createBubbles(bubCv, tools, { on, ripple: (x, y) => ocean.ripple(x, y), reduced: () => reduced });
+      timers.add(() => bub.stop());
+    };
+    if (tools.length) {
+      addEventListener('resize', () => { if (bub) bub.resize(); });
+      on(motionQuery, 'change', () => { reduced = motionQuery.matches; if (bub) bub.motion(); });
+      if ('IntersectionObserver' in window) {
+        const bubIo = new IntersectionObserver((ents) => { if (ents.some((en) => en.isIntersecting)) { bubIo.disconnect(); startBubbles(); } }, { rootMargin: '100% 0px' });
+        bubIo.observe(bubWrap);
+        timers.add(() => bubIo.disconnect());
+      } else idle(startBubbles);
+    }
   }
 
   /* ================= About: hovering a discipline sends a ripple through the water ================= */

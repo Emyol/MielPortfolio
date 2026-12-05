@@ -2,6 +2,7 @@ import { getImageProps } from 'next/image';
 import { activeItems, getMetrics } from '@/lib/content/model';
 import { DISCIPLINE_PROOF, WORK_EXTRAS, splitAwards } from '@/lib/dive/extras';
 import { fitCqi } from '@/lib/dive/fit';
+import STACK_ICONS from '@/lib/dive/stack-icons.json';
 import DiveRoot from './DiveRoot';
 import { SPRITE } from './sprite';
 
@@ -55,10 +56,9 @@ export default function Dive({ content }) {
   const { medals, also } = splitAwards(activeItems(content.awards.items));
   const disciplines = activeItems(content.practices.items).filter((p) => p.kind === 'Discipline');
   const stack = activeItems(content.stack.items);
-  const proofStacks = Object.values(DISCIPLINE_PROOF).map((p) => p.stack).join(' ');
-  const workStacks = data.systems.flatMap((s) => s.stack).join(' ');
-  const alsoWrites = stack.filter((s) => s.category === 'Languages' && !proofStacks.includes(s.alt)).map((s) => s.alt);
-  const shipsWith = stack.filter((s) => s.category === 'Delivery' || (s.category === 'Runtime' && !proofStacks.includes(s.alt) && !workStacks.includes(s.alt) && s.alt !== 'ONNX Runtime')).map((s) => s.alt);
+  // Tools rise as bubbles in About. Domains are ideas rather than tools, and a tool needs a logo from public/logos
+  // (see scripts/stack-icons.cjs) to become a bubble; the project stacks stay on the case pages.
+  const tools = stack.filter((s) => s.category !== 'Domains').map((s) => ({ id: s.id, name: s.alt, d: STACK_ICONS[(/^\/logos\/([\w-]+)\.svg$/.exec(s.src || '') || [])[1]] })).filter((t) => t.d);
   const bio = (content.hero.summary || '').replace(/^I[’']m [^.]+\.\s*/, '');
   const motto = (content.about.quote || '').split(/(?<=\.)\s+/).filter(Boolean);
   const say = data.say;
@@ -206,6 +206,7 @@ export default function Dive({ content }) {
 
           {shown.has('about') && (
             <section className="about" id="about" aria-labelledby="about-h">
+              <div className="about-main">
               <div className="about-l glass pane" data-glass>
                 <h2 className="big split" id="about-h">About</h2>
                 <figure className="who rv">
@@ -230,16 +231,21 @@ export default function Dive({ content }) {
                             : shown.has('leadership') ? <a className="label" href="#experience">See experience</a> : null}
                         </div>
                         <p>{p.body}</p>
-                        {proof.stack && <p className="stack">{proof.stack}</p>}
                       </li>
                     );
                   })}
                 </ol>
-                <dl className="also rv">
-                  {alsoWrites.length > 0 && <><dt>Also writes</dt><dd>{alsoWrites.join(', ')}</dd></>}
-                  {shipsWith.length > 0 && <><dt>Ships with</dt><dd>{shipsWith.join(', ')}</dd></>}
-                </dl>
               </div>
+              </div>
+              {tools.length > 0 && (
+                <div className="bubbles">
+                  <p className="label bub-h" id="bub-h">Tools I reach for</p>
+                  <ul className="bub-list" aria-labelledby="bub-h">
+                    {tools.map((t) => <li key={t.id}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={t.d} /></svg><span>{t.name}</span></li>)}
+                  </ul>
+                  <canvas className="bub-cv" aria-hidden="true" />
+                </div>
+              )}
             </section>
           )}
 

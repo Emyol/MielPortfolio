@@ -2,3 +2,4 @@ Brand marks downloaded from Simple Icons v16 via https://cdn.jsdelivr.net/npm/si
 Source: https://github.com/simple-icons/simple-icons
 Collection license: CC0-1.0. Brand marks remain the property of their respective owners.
 SAP represents SAP Activate; Claude represents Claude Code; C++ represents the combined C / C++ entry.
+javascript, react, supabase and n8n were added from the simple-icons 16.39.0 npm package (same licence) for the About bubbles.
