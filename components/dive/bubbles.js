@@ -5,6 +5,10 @@
 // and a hover or tap only names them.
 /* eslint-disable */
 const TAU = Math.PI * 2;
+// Each bubble is drawn in the ocean's characters, like the medals: a rim lit from the top left, a glint,
+// and the logo read off a mask into the same ramp. Columns are twice the rows because a cell is about
+// twice as tall as wide, so the bubble comes out round. RAMP runs dim to bright.
+const RAMP = ' .:-=+*#%@', MASK = 96;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // cv: the band's canvas. tools: [{ name, d }] (d: one Simple Icons path on a 24 x 24 box).
@@ -21,15 +25,66 @@ export function createBubbles(cv, tools, o) {
     accent = cs.getPropertyValue('--accent').trim() || accent;
     mono = cs.getPropertyValue('--mono').trim() || mono;
   }
-  // Each logo is drawn once into its own small canvas, so a frame only copies images.
-  function sprite(t) {
-    const px = Math.ceil(rMax * 2 * dpr), key = t.name;
-    let s = sprites.get(key);
-    if (s && s.width === px) return s;
-    s = document.createElement('canvas'); s.width = s.height = px;
-    const g = s.getContext('2d'), k = px / 24;
-    g.scale(k, k); g.fillStyle = ink;
+  // The logo as a one-byte-per-pixel alpha mask, white on black, built once per tool.
+  const masks = new Map();
+  function maskOf(t) {
+    let m = masks.get(t.name);
+    if (m) return m;
+    const c = document.createElement('canvas'); c.width = c.height = MASK;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#000'; g.fillRect(0, 0, MASK, MASK); g.scale(MASK / 24, MASK / 24); g.fillStyle = '#fff';
     try { g.fill(new Path2D(t.d)); } catch (err) { /* a path the browser cannot parse leaves an empty bubble */ }
+    const d = g.getImageData(0, 0, MASK, MASK).data;
+    m = new Uint8ClampedArray(MASK * MASK);
+    for (let i = 0; i < m.length; i++) m[i] = d[i * 4];
+    masks.set(t.name, m);
+    return m;
+  }
+  // Mask coverage around u, v (each -1..1 across the logo): four samples a quarter cell apart soften the edges.
+  function cover(m, u, v, du, dv) {
+    let sum = 0;
+    for (const [a, b] of [[-du, -dv], [du, -dv], [-du, dv], [du, dv]]) {
+      const x = ((u + a) * 0.5 + 0.5) * MASK | 0, y = ((v + b) * 0.5 + 0.5) * MASK | 0;
+      if (x >= 0 && y >= 0 && x < MASK && y < MASK) sum += m[y * MASK + x];
+    }
+    return sum / 1020;
+  }
+  // Each bubble is drawn once (per tool, size and hover state) into its own small canvas, so a frame only copies images.
+  function sprite(t, r, hot) {
+    const key = t.name + '|' + Math.round(r) + '|' + (hot ? 1 : 0);
+    let s = sprites.get(key);
+    if (s) return s;
+    const D = r * 2, rows = clamp(Math.round(D / 6.4), 10, 24), cols = rows * 2, cw = D / cols, chh = D / rows, m = maskOf(t);
+    s = document.createElement('canvas'); s.width = s.height = Math.ceil(D * dpr);
+    const g = s.getContext('2d');
+    g.scale(dpr, dpr);
+    // A dark disc first, so the water's own characters do not run through the bubble's.
+    g.beginPath(); g.arc(r, r, r * 0.96, 0, TAU); g.fillStyle = 'rgba(7,7,7,0.84)'; g.fill();
+    g.font = '500 ' + (chh * 0.92).toFixed(2) + 'px ' + mono; g.textBaseline = 'top';
+    for (let row = 0; row < rows; row++) {
+      const v = (row + 0.5) / rows * 2 - 1;
+      for (let k = 0; k < cols; k++) {
+        const u = (k + 0.5) / cols * 2 - 1, rr = Math.hypot(u, v);
+        if (rr > 1) continue;
+        let b = 0, col = ink;
+        if (rr > 0.86) {
+          // The rim, brightest where it faces the light at the top left.
+          const lit = Math.max(0, -(u / rr * 0.6 + v / rr * 0.78));
+          b = 0.32 + 0.68 * lit; if (hot) col = accent;
+        } else if (rr > 0.66 && rr < 0.78) {
+          const a = Math.atan2(v, u);
+          if (a > -2.55 && a < -1.95) b = 0.75;
+        } else if (Math.abs(u) < 0.6 && Math.abs(v) < 0.6) {
+          // Solid parts of the logo read as '#', its edges as lighter marks.
+          const c = cover(m, u / 0.6, v / 0.6, 0.25 / cols * 2 / 0.6, 0.25 / rows * 2 / 0.6);
+          if (c > 0.22) b = 0.3 + 0.5 * c;
+        }
+        if (b <= 0) continue;
+        const gl = RAMP[clamp(Math.round(b * 9), 1, 9)];
+        g.globalAlpha = 0.3 + 0.7 * b; g.fillStyle = col;
+        g.fillText(gl, k * cw, row * chh);
+      }
+    }
     sprites.set(key, s);
     return s;
   }
@@ -39,7 +94,7 @@ export function createBubbles(cv, tools, o) {
     const nd = Math.min(2, window.devicePixelRatio || 1);
     if (cw === w && ch === h && nd === dpr) return true;
     const oldW = w || cw;
-    w = cw; h = ch; dpr = nd; rMax = clamp(w / 26, 30, 46);
+    w = cw; h = ch; dpr = nd; rMax = clamp(w / 16, 34, 72);
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     sprites = new Map();
     bubbles.forEach((b) => { b.bx = b.bx * w / oldW; b.r = rMax * b.s; });
@@ -87,13 +142,12 @@ export function createBubbles(cv, tools, o) {
     wake();
   }
 
+  // Names are set in brackets, in the same monospace as the water.
   function label(text, x, y, alpha, hot) {
     ctx.save(); ctx.globalAlpha = alpha; ctx.font = '500 13px ' + mono;
-    const tw = ctx.measureText(text).width + 22, lx = clamp(x, tw / 2 + 4, w - tw / 2 - 4), ly = clamp(y, 18, h - 18);
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx - tw / 2, ly - 14, tw, 28, 14) : ctx.rect(lx - tw / 2, ly - 14, tw, 28);
-    ctx.fillStyle = 'rgba(7,7,7,0.86)'; ctx.fill();
-    ctx.lineWidth = 1; ctx.strokeStyle = hot ? accent : 'rgba(255,255,255,0.3)'; ctx.stroke();
-    ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, lx, ly + 1);
+    const tx = '[ ' + text + ' ]', tw = ctx.measureText(tx).width + 8, lx = clamp(x, tw / 2 + 4, w - tw / 2 - 4), ly = clamp(y, 14, h - 14);
+    ctx.fillStyle = 'rgba(7,7,7,0.86)'; ctx.fillRect(lx - tw / 2, ly - 11, tw, 22);
+    ctx.fillStyle = hot ? accent : ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tx, lx, ly + 1);
     ctx.restore();
   }
   function bubble(b) {
@@ -102,21 +156,14 @@ export function createBubbles(cv, tools, o) {
     const edge = clamp((b.y + r) / (h * 0.22), 0, 1) * clamp((h + r - b.y) / (r * 1.5), 0, 1);
     const a = b.a * edge;
     if (a <= 0.01) return;
-    ctx.save(); ctx.globalAlpha = a;
-    const g = ctx.createRadialGradient(b.x - r * 0.3, b.y - r * 0.35, r * 0.1, b.x, b.y, r);
-    g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.55, 'rgba(7,7,7,0.55)'); g.addColorStop(1, 'rgba(41,151,255,0.16)');
-    ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, TAU); ctx.fillStyle = g; ctx.fill();
-    ctx.lineWidth = hot ? 1.6 : 1.1; ctx.strokeStyle = hot ? accent : 'rgba(255,255,255,0.34)'; ctx.stroke();
-    ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.8, 3.65, 4.45); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.stroke();
-    const s = sprite(b.t), d = r * 0.92;
-    ctx.globalAlpha = a * 0.94; ctx.drawImage(s, b.x - d / 2, b.y - d / 2, d, d);
-    ctx.restore();
+    ctx.globalAlpha = a; ctx.drawImage(sprite(b.t, b.r, hot), b.x - r, b.y - r, r * 2, r * 2); ctx.globalAlpha = 1;
   }
   function draw() {
     if (!size()) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
     bubbles.forEach(bubble);
-    drops.forEach((p) => { ctx.globalAlpha = p.life * 0.8; ctx.beginPath(); ctx.arc(p.x, p.y, 1.4 + p.life * 1.4, 0, TAU); ctx.fillStyle = ink; ctx.fill(); });
+    ctx.font = '500 12px ' + mono; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = ink;
+    drops.forEach((p) => { ctx.globalAlpha = p.life * 0.85; ctx.fillText(p.life > 0.6 ? 'o' : p.life > 0.3 ? '°' : '.', p.x, p.y); });
     ctx.globalAlpha = 1;
     labels.forEach((l) => label(l.text, l.x, l.y, clamp(l.life * 1.6, 0, 1), false));
     if (hover) label(hover.t.name, hover.x, hover.y - hover.r * hover.k - 22, 1, true);
@@ -147,7 +194,7 @@ export function createBubbles(cv, tools, o) {
   function wake() {
     if (stopped) return;
     if (running()) { if (!raf) raf = requestAnimationFrame(tick); }
-    else if (o.reduced()) {
+    else if (o.reduced() && visible) {
       // Still water: only the labels change, and they fade out on a timer instead of every frame.
       labels = labels.filter((l) => l.life >= 1);
       draw();
@@ -179,8 +226,10 @@ export function createBubbles(cv, tools, o) {
 
   readColors();
   if (size()) populate();
-  draw();
+  // Nothing is drawn (and no logo is turned into characters) until the band comes into view.
   wake();
+  // A bubble drawn before the monospace font arrived would keep the fallback's glyphs; draw them again once it has.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (stopped) return; readColors(); sprites = new Map(); if (visible) draw(); });
 
   return {
     resize() { const hadSize = w > 0; if (!size()) return; if (!hadSize) populate(); draw(); },

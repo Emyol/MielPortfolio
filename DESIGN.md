@@ -112,7 +112,7 @@ Approved by the owner on 2026-11-18 from the published prototype; see `docs/adr/
 
 ## Overview
 
-The page is one dive from the surface to the floor. A single fixed canvas of characters (`.:-=+*#%@`) sits behind everything and drifts with scroll; specks rise past the reader; a whale shark, drawn from the same characters, swims the whole page and darts from a click. A thin ink frame and a depth gauge on the right edge (40 m) hold the page. Each section is a scene rather than a box: the headline is written in the water and breaks into bubbles, the work stage is pinned while projects change, the timeline draws itself, certificates slide past sideways. At the end of About the tools rise through the water as bubbles, each carrying its logo: hover names one, a tap pops it (it bursts, its name floats up and fades, the water ripples) and a fresh bubble rises from the bottom.
+The page is one dive from the surface to the floor. A single fixed canvas of characters (`.:-=+*#%@`) sits behind everything and drifts with scroll; specks rise past the reader; a whale shark, drawn from the same characters, swims the whole page and darts from a click. A thin ink frame and a depth gauge on the right edge (40 m) hold the page. Each section is a scene rather than a box: the headline is written in the water and breaks into bubbles, the work stage is pinned while projects change, the timeline draws itself, certificates slide past sideways. At the end of About the tools rise through the water as bubbles drawn in the same characters (a rim lit from the top left, a glint, the logo read into the ramp), like the medals: hover names one, a tap pops it (it bursts, its name floats up and fades, the water ripples) and a fresh bubble rises from the bottom.
 
 ## Colors
 
