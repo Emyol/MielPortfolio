@@ -8,9 +8,14 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 export default function PageMotion() {
   const anchor = useRef(null);
+  // Remembers which elements have already played their entrance. gsap.matchMedia re-runs the
+  // setup below whenever a query flips (resize, reduced-motion toggle), and without this the
+  // `from` tweens would hide already-revealed content again. A WeakSet lets removed nodes be collected.
   const entered = useRef(new WeakSet());
   const heroEntered = useRef(false);
   useGSAP(() => {
+    // The component renders only a hidden span; it finds the page's <main> from there so all
+    // queries below stay scoped to the page it is mounted in.
     const root = anchor.current?.closest('main');
     if (!root) return;
     const media = gsap.matchMedia();
@@ -22,6 +27,7 @@ export default function PageMotion() {
         if (node.textContent !== finalValue) node.textContent = finalValue;
       });
       if (reduced) { finalize(); return; }
+      // The hero entrance plays once per mount, not again each time a media query changes.
       if (!heroEntered.current) {
         heroEntered.current = true;
         gsap.timeline({ defaults: { ease: 'power4.out' } })
@@ -53,10 +59,13 @@ export default function PageMotion() {
           value: Number(node.dataset.count), duration: mobile ? 0.6 : 0.9, ease: 'power2.out',
           scrollTrigger: { trigger: node.closest('.field-measures'), start: 'top 88%', once: true, onEnter: () => entered.current.add(node) },
           onUpdate: () => {
+            // Only write once this metric's trigger has fired, so the count never touches the text early.
             if (entered.current.has(node)) node.textContent = `${String(Math.round(state.value)).padStart(Number(node.dataset.pad), '0')}${node.dataset.suffix}`;
           },
         });
       });
+      // Cleanup for this media context: if the conditions change mid-count, snap every metric to
+      // its final value instead of leaving a partial number on screen.
       return finalize;
     }, root);
     return () => media.revert();
