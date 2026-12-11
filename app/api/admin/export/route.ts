@@ -1,6 +1,7 @@
 import { zipSync, strToU8 } from "fflate";
 import { requireOwner, AdminError } from "@/lib/supabase/server";
 import { failure } from "@/lib/supabase/http";
+// Pinned to the Node.js runtime: the route buffers every asset and builds the zip in memory.
 export const runtime = "nodejs";
 export async function GET() {
   try {
@@ -14,6 +15,8 @@ export async function GET() {
     const files: Record<string, Uint8Array> = {};
     let offset = 0,
       total = 0;
+    // Storage list() returns at most `limit` entries per call, so page through the
+    // bucket 100 at a time; a page shorter than that is the last one.
     while (true) {
       const { data, error } = await client.storage
         .from("portfolio-assets")
@@ -24,6 +27,8 @@ export async function GET() {
         });
       if (error) throw new AdminError("Cannot list backup assets.", 503);
       for (const item of data || []) {
+        // The running total uses the size Storage reports and is checked before the
+        // download, so an oversized bucket fails early instead of after buffering it.
         total += Number(item.metadata?.size || 0);
         if (total > 64 * 1024 * 1024)
           throw new AdminError(
@@ -60,6 +65,8 @@ export async function GET() {
     files["README.txt"] = strToU8(
       "See docs/admin-setup.md in the portfolio repository for restoration. The assets folder contains Supabase uploads, including unused draft files. Original static assets stay in the Git repository. Owner identities, auth secrets and OAuth configuration are not exported.",
     );
+    // level: 0 stores the entries without compression, which keeps building the archive cheap.
+    // no-store keeps this private backup out of browser and CDN caches.
     return new Response(new Uint8Array(zipSync(files, { level: 0 })).buffer, {
       headers: {
         "Content-Type": "application/zip",
